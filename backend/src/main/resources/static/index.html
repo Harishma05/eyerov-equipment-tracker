@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EyeROV Equipment Tracker</title>
+
+<style>
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  color: #142b34;
+  background: #f2f6f5;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+header {
+  background: #102f3a;
+  color: white;
+  padding: 22px max(24px, calc((100% - 1120px)/2));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+header h1 { font-size: 20px; margin: 0; }
+
+header p {
+  margin: 4px 0 0;
+  color: #a8c2c8;
+  font-size: 13px;
+}
+
+.live {
+  font-size: 12px;
+  color: #a8dfcd;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #50d4a7;
+}
+
+.wrap {
+  max-width: 1120px;
+  margin: 36px auto;
+  padding: 0 24px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 22px;
+}
+
+.top h2 { font-size: 26px; margin: 0 0 5px; }
+
+.muted {
+  color: #6d8187;
+  font-size: 14px;
+}
+
+button {
+  font: inherit;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 15px;
+  cursor: pointer;
+  background: #087f70;
+  color: white;
+  font-weight: 600;
+}
+
+button:hover { background: #066e62; }
+
+.secondary {
+  background: #e4eeec;
+  color: #23434a;
+}
+
+.danger {
+  background: #faecea;
+  color: #a64338;
+}
+
+.panel {
+  background: white;
+  border: 1px solid #dce7e5;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #183e3b0a;
+  overflow: hidden;
+}
+
+.tools {
+  padding: 16px;
+  border-bottom: 1px solid #e8efee;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+input, select {
+  font: inherit;
+  border: 1px solid #cfddda;
+  border-radius: 7px;
+  background: white;
+  padding: 10px 11px;
+  color: #203c43;
+}
+
+input:focus, select:focus {
+  outline: 2px solid #9ed9cc;
+  border-color: #087f70;
+}
+
+.tools input { max-width: 340px; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #70858a;
+  background: #f8faf9;
+  padding: 13px 16px;
+}
+
+td {
+  padding: 15px 16px;
+  border-top: 1px solid #edf1f0;
+  font-size: 14px;
+}
+
+.pill {
+  display: inline-block;
+  border-radius: 99px;
+  padding: 5px 10px;
+  background: #edf2f1;
+  color: #50656b;
+  font-size: 12px;
+}
+
+.pill.available {
+  background: #e5f6ef;
+  color: #127455;
+}
+
+.pill.in-use {
+  background: #e9f1ff;
+  color: #345caa;
+}
+
+.pill.maintenance {
+  background: #fff2df;
+  color: #a66a13;
+}
+
+.actions {
+  display: flex;
+  gap: 7px;
+}
+
+.actions button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.empty {
+  text-align: center;
+  padding: 48px;
+  color: #6d8187;
+}
+
+.notice {
+  font-size: 13px;
+  color: #55706f;
+  margin-top: 15px;
+  min-height: 18px;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: #0c252bb8;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 10;
+}
+
+.modal[hidden] { display: none; }
+
+.dialog {
+  width: min(440px, 100%);
+  background: white;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 24px 80px #0018;
+}
+
+.dialog h3 {
+  margin: 0 0 5px;
+  font-size: 20px;
+}
+
+.dialog label {
+  font-size: 13px;
+  color: #50666b;
+  font-weight: 600;
+  display: grid;
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.dialog input { width: 100%; }
+
+.dialog-actions {
+  display: flex;
+  justify-content: end;
+  gap: 9px;
+  margin-top: 23px;
+}
+
+.error {
+  color: #a64338;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media(max-width:650px) {
+  .wrap { margin: 24px auto; padding: 0 14px; }
+  .top {
+    align-items: start;
+    gap: 14px;
+    flex-direction: column;
+  }
+  .tools { padding: 10px; }
+  table { min-width: 680px; }
+  .panel { overflow: auto; }
+  td, th { padding: 12px; }
+  header { padding: 17px 16px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>EyeROV <span style="font-weight:400;color:#a8c2c8">/ Equipment Tracker</span></h1>
+    <p>Operations inventory</p>
+  </div>
+
+  <div class="live">
+    <span class="dot"></span>
+    <span id="connection">Waiting for login</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="top">
+    <div>
+      <h2>Equipment</h2>
+      <div class="muted">Manage field equipment and keep the team in sync.</div>
+    </div>
+
+    <button id="add">＋ Add equipment</button>
+  </section>
+
+  <section class="panel">
+
+    <div class="tools">
+      <label class="sr-only" for="search">Search equipment</label>
+      <input id="search" type="search" placeholder="Search by name or type…">
+      <span class="muted" id="count"></span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Equipment</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody id="rows"></tbody>
+    </table>
+
+    <div id="empty" class="empty" hidden>
+      No equipment found. Add your first item to get started.
+    </div>
+
+  </section>
+
+  <div id="notice" class="notice" role="status"></div>
+
+</main>
+
+
+<!-- LOGIN SCREEN -->
+
+<div class="modal" id="login-screen">
+
+  <form class="dialog" id="login-form">
+
+    <h3>Welcome to EyeROV</h3>
+
+    <p class="muted">Sign in to access Equipment Tracker.</p>
+
+    <label>
+      Username
+      <input id="login-username"
+             required
+             autocomplete="username"
+             placeholder="Enter username">
+    </label>
+
+    <label>
+      Password
+      <input id="login-password"
+             type="password"
+             required
+             autocomplete="current-password"
+             placeholder="Enter password">
+    </label>
+
+    <div class="dialog-actions">
+      <button type="submit" id="login-button">Sign in</button>
+    </div>
+
+    <div id="login-error" class="error" role="alert"></div>
+
+  </form>
+
+</div>
+
+
+<!-- ADD / EDIT EQUIPMENT FORM -->
+
+<div class="modal" id="modal" hidden>
+
+  <form class="dialog" id="form">
+
+    <h3 id="form-title">Add equipment</h3>
+
+    <div class="muted">Enter the equipment details below.</div>
+
+    <label>
+      Name
+      <input name="name"
+             required
+             maxlength="120"
+             placeholder="e.g. BlueROV2">
+    </label>
+
+    <label>
+      Type
+      <input name="type"
+             required
+             maxlength="80"
+             placeholder="e.g. Underwater ROV">
+    </label>
+
+    <label>
+      Status
+      <select name="status">
+        <option>Available</option>
+        <option>In Use</option>
+        <option>Maintenance</option>
+      </select>
+    </label>
+
+    <div class="dialog-actions">
+      <button type="button" class="secondary" id="cancel">Cancel</button>
+      <button type="submit">Save equipment</button>
+    </div>
+
+    <div id="form-error" class="error" role="alert"></div>
+
+  </form>
+
+</div>
+
+
+<script>
+
+const rows = document.querySelector('#rows');
+const modal = document.querySelector('#modal');
+const form = document.querySelector('#form');
+const notice = document.querySelector('#notice');
+
+const loginScreen = document.querySelector('#login-screen');
+const loginForm = document.querySelector('#login-form');
+
+let items = [];
+let editing = null;
+let auth = sessionStorage.getItem('equipmentAuth');
+
+
+// LOGIN
+
+function showLogin(message = '') {
+
+  loginScreen.hidden = false;
+
+  document.querySelector('#login-error').textContent = message;
+
+  document.querySelector('#connection').textContent = 'Login required';
+
+}
+
+
+async function authenticate(username, password) {
+
+  const credentials = 'Basic ' + btoa(`${username}:${password}`);
+
+  const response = await fetch('/api/equipment', {
+    headers: {
+      Authorization: credentials
+    }
+  });
+
+  if (response.status === 401) {
+    throw new Error('Incorrect username or password.');
+  }
+
+  if (!response.ok) {
+    throw new Error('Unable to connect to the server.');
+  }
+
+  auth = credentials;
+
+  items = await response.json();
+
+  sessionStorage.setItem('equipmentAuth', auth);
+
+  loginScreen.hidden = true;
+
+  render();
+
+  notice.textContent = 'Login successful. Welcome!';
+
+  connect();
+
+}
+
+
+loginForm.onsubmit = async function(event) {
+
+  event.preventDefault();
+
+  const username = document.querySelector('#login-username').value.trim();
+
+  const password = document.querySelector('#login-password').value;
+
+  const button = document.querySelector('#login-button');
+
+  button.disabled = true;
+  button.textContent = 'Signing in...';
+
+  try {
+
+    await authenticate(username, password);
+
+  } catch(error) {
+
+    auth = null;
+
+    sessionStorage.removeItem('equipmentAuth');
+
+    showLogin(error.message);
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = 'Sign in';
+
+  }
+
+};
+
+
+// REST API
+
+async function api(path, options = {}) {
+
+  const response = await fetch(path, {
+
+    ...options,
+
+    headers: {
+      Authorization: auth,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+
+  });
+
+  if (response.status === 401) {
+
+    auth = null;
+
+    sessionStorage.removeItem('equipmentAuth');
+
+    showLogin('Your login has expired. Please sign in again.');
+
+    throw new Error('Authentication required.');
+
+  }
+
+  if (!response.ok) {
+
+    let message = `Request failed (${response.status})`;
+
+    try {
+      message = (await response.json()).detail || message;
+    } catch {}
+
+    throw new Error(message);
+
+  }
+
+  return response.status === 204 ? null : response.json();
+
+}
+
+
+// DISPLAY EQUIPMENT
+
+function render() {
+
+  const query = document.querySelector('#search').value.toLowerCase();
+
+  const shown = items.filter(item =>
+
+    (item.name + ' ' + item.type + ' ' + item.status)
+      .toLowerCase()
+      .includes(query)
+
+  );
+
+  rows.innerHTML = shown.map(item => `
+
+    <tr>
+
+      <td><strong>${escapeHtml(item.name)}</strong></td>
+
+      <td>${escapeHtml(item.type)}</td>
+
+      <td>
+        <span class="pill ${item.status.toLowerCase().replaceAll(' ','-')}">
+          ${escapeHtml(item.status)}
+        </span>
+      </td>
+
+      <td>
+
+        <div class="actions">
+
+          <button class="secondary" data-edit="${item.id}">
+            Edit
+          </button>
+
+          <button class="danger" data-delete="${item.id}">
+            Delete
+          </button>
+
+        </div>
+
+      </td>
+
+    </tr>
+
+  `).join('');
+
+  document.querySelector('#empty').hidden = shown.length > 0;
+
+  document.querySelector('#count').textContent =
+    `${items.length} item${items.length === 1 ? '' : 's'}`;
+
+}
+
+
+// HTML ESCAPING
+
+function escapeHtml(value) {
+
+  return String(value).replace(/[&<>"']/g, character => ({
+
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+
+  })[character]);
+
+}
+
+
+// OPEN ADD / EDIT FORM
+
+function open(item = null) {
+
+  editing = item?.id ?? null;
+
+  document.querySelector('#form-title').textContent =
+    editing ? 'Edit equipment' : 'Add equipment';
+
+  form.elements.namedItem('name').value = item?.name || '';
+
+  form.elements.namedItem('type').value = item?.type || '';
+
+  form.elements.namedItem('status').value = item?.status || 'Available';
+
+  document.querySelector('#form-error').textContent = '';
+
+  modal.hidden = false;
+
+  form.elements.namedItem('name').focus();
+
+}
+
+
+// BUTTON EVENTS
+
+document.querySelector('#add').onclick = () => open();
+
+document.querySelector('#cancel').onclick = () => {
+  modal.hidden = true;
+};
+
+modal.onclick = event => {
+
+  if (event.target === modal) {
+    modal.hidden = true;
+  }
+
+};
+
+document.querySelector('#search').oninput = render;
+
+
+// EDIT AND DELETE
+
+rows.onclick = async event => {
+
+  const edit = event.target.dataset.edit;
+
+  const del = event.target.dataset.delete;
+
+  try {
+
+    if (edit) {
+
+      open(items.find(item => item.id === Number(edit)));
+
+    }
+
+    if (del && confirm('Delete this equipment?')) {
+
+      await api(`/api/equipment/${del}`, {
+        method: 'DELETE'
+      });
+
+      notice.textContent = 'Equipment deleted.';
+
+    }
+
+  } catch(error) {
+
+    notice.textContent = error.message;
+
+  }
+
+};
+
+
+// SAVE EQUIPMENT
+
+form.onsubmit = async event => {
+
+  event.preventDefault();
+
+  const payload = {
+
+    name: form.elements.namedItem('name').value.trim(),
+
+    type: form.elements.namedItem('type').value.trim(),
+
+    status: form.elements.namedItem('status').value
+
+  };
+
+  try {
+
+    await api(
+
+      editing
+        ? `/api/equipment/${editing}`
+        : '/api/equipment',
+
+      {
+
+        method: editing ? 'PUT' : 'POST',
+
+        body: JSON.stringify(payload)
+
+      }
+
+    );
+
+    modal.hidden = true;
+
+    notice.textContent = editing
+      ? 'Equipment updated.'
+      : 'Equipment added.';
+
+  } catch(error) {
+
+    document.querySelector('#form-error').textContent = error.message;
+
+  }
+
+};
+
+
+// WEBSOCKET LIVE UPDATES
+
+function connect() {
+
+  const websocket = new WebSocket(
+
+    `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/equipment`
+
+  );
+
+  websocket.onopen = () => {
+
+    document.querySelector('#connection').textContent =
+      'Live updates connected';
+
+  };
+
+  websocket.onclose = () => {
+
+    document.querySelector('#connection').textContent =
+      'Reconnecting…';
+
+    setTimeout(() => {
+
+      if (auth && loginScreen.hidden) {
+        connect();
+      }
+
+    }, 1800);
+
+  };
+
+  websocket.onmessage = async () => {
+
+    try {
+
+      items = await api('/api/equipment');
+
+      render();
+
+      notice.textContent = 'Equipment updated by a team member.';
+
+    } catch(error) {
+
+      notice.textContent = error.message;
+
+    }
+
+  };
+
+}
+
+
+// CHECK EXISTING LOGIN
+
+async function initialize() {
+
+  if (!auth) {
+
+    showLogin();
+
+    return;
+
+  }
+
+  try {
+
+    const response = await fetch('/api/equipment', {
+
+      headers: {
+        Authorization: auth
+      }
+
+    });
+
+    if (response.status === 401) {
+
+      auth = null;
+
+      sessionStorage.removeItem('equipmentAuth');
+
+      showLogin('Please sign in again.');
+
+      return;
+
+    }
+
+    if (!response.ok) {
+
+      throw new Error('Could not load equipment.');
+
+    }
+
+    items = await response.json();
+
+    loginScreen.hidden = true;
+
+    render();
+
+    connect();
+
+  } catch(error) {
+
+    showLogin(error.message);
+
+  }
+
+}
+
+
+initialize();
+
+</script>
+
+</body>
+</html>
+

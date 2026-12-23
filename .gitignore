@@ -1,0 +1,6 @@
+.env
+*.env
+backend/target/
+*.log
+startup-error.txt
+index-backup.html
