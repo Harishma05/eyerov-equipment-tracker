@@ -8,9 +8,20 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 @Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
+
     private final EquipmentWebSocketHandler handler;
-    public WebSocketConfig(EquipmentWebSocketHandler handler) { this.handler = handler; }
-    @Override public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(handler, "/ws/equipment").setAllowedOrigins("*");
+    private final WebSocketAuthHandshakeInterceptor authInterceptor;
+
+    public WebSocketConfig(
+            EquipmentWebSocketHandler handler,
+            WebSocketAuthHandshakeInterceptor authInterceptor) {
+        this.handler = handler;
+        this.authInterceptor = authInterceptor;
+    }
+
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        registry.addHandler(handler, "/ws/equipment")
+                .addInterceptors(authInterceptor);
     }
 }

@@ -9,25 +9,38 @@ import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class EquipmentEvents {
+
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
     private final ObjectMapper mapper;
 
-    public EquipmentEvents(ObjectMapper mapper) { this.mapper = mapper; }
-    public void add(WebSocketSession session) { sessions.add(session); }
-    public void remove(WebSocketSession session) { sessions.remove(session); }
+    public EquipmentEvents(ObjectMapper mapper) {
+        this.mapper = mapper;
+    }
+
+    public void add(WebSocketSession session) {
+        sessions.add(session);
+    }
+
+    public void remove(WebSocketSession session) {
+        sessions.remove(session);
+    }
 
     public void broadcast(String action, Equipment item) {
         try {
             String message = mapper.writeValueAsString(new Event(action, item));
+
             for (WebSocketSession session : sessions) {
                 try {
-                    if (session.isOpen()) session.sendMessage(new TextMessage(message));
-                } catch (Exception ignored) {
+                    if (session.isOpen()) {
+                        session.sendMessage(new TextMessage(message));
+                    }
+                } catch (Exception exception) {
                     sessions.remove(session);
                 }
             }
         } catch (Exception exception) {
-            throw new IllegalStateException("Could not publish equipment update", exception);
+            throw new IllegalStateException(
+                    "Could not publish equipment update", exception);
         }
     }
 

@@ -1,6 +1,15 @@
+# Environment variables and secrets
 .env
+.env.*
 *.env
+!.env.example
+
+# Maven build output
 backend/target/
+
+# Log files
 *.log
 startup-error.txt
+
+# Temporary files
 index-backup.html

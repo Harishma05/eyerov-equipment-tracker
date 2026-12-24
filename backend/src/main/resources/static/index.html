@@ -754,57 +754,79 @@ form.onsubmit = async event => {
 
 
 // WEBSOCKET LIVE UPDATES
+async function connect() {
 
-function connect() {
+  try {
 
-  const websocket = new WebSocket(
-
-    `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/equipment`
-
-  );
-
-  websocket.onopen = () => {
-
-    document.querySelector('#connection').textContent =
-      'Live updates connected';
-
-  };
-
-  websocket.onclose = () => {
-
-    document.querySelector('#connection').textContent =
-      'Reconnecting…';
-
-    setTimeout(() => {
-
-      if (auth && loginScreen.hidden) {
-        connect();
+    // Request a temporary WebSocket token using login credentials.
+    const response = await fetch('/api/websocket-token', {
+      method: 'POST',
+      headers: {
+        Authorization: auth
       }
+    });
 
-    }, 1800);
-
-  };
-
-  websocket.onmessage = async () => {
-
-    try {
-
-      items = await api('/api/equipment');
-
-      render();
-
-      notice.textContent = 'Equipment updated by a team member.';
-
-    } catch(error) {
-
-      notice.textContent = error.message;
-
+    if (response.status === 401) {
+      auth = null;
+      sessionStorage.removeItem('equipmentAuth');
+      showLogin('Your login has expired. Please sign in again.');
+      return;
     }
 
-  };
+    if (!response.ok) {
+      throw new Error('Unable to authenticate WebSocket connection.');
+    }
+
+    const data = await response.json();
+
+    const websocket = new WebSocket(
+      `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/equipment?token=${encodeURIComponent(data.token)}`
+    );
+
+    websocket.onopen = () => {
+      document.querySelector('#connection').textContent =
+        'Live updates connected';
+    };
+
+    websocket.onclose = () => {
+
+      document.querySelector('#connection').textContent =
+        'Reconnecting…';
+
+      setTimeout(() => {
+        if (auth && loginScreen.hidden) {
+          connect();
+        }
+      }, 1800);
+
+    };
+
+    websocket.onerror = () => {
+      websocket.close();
+    };
+
+    websocket.onmessage = async () => {
+
+      try {
+        items = await api('/api/equipment');
+        render();
+        notice.textContent = 'Equipment updated by a team member.';
+      } catch (error) {
+        notice.textContent = error.message;
+      }
+
+    };
+
+  } catch (error) {
+
+    document.querySelector('#connection').textContent =
+      'Connection failed';
+
+    notice.textContent = error.message;
+
+  }
 
 }
-
 
 // CHECK EXISTING LOGIN
 
